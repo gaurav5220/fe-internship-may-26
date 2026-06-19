@@ -33,6 +33,13 @@ export default function App() {
             {error}
           </div>
         )}
+        {isLoading ? (
+          <LoadingState />
+        ) : results.length > 0 ? (
+          <ItemList items={results} />
+        ) : (
+          <EmptyState query={query} />
+        )}
 
         {/* TODO: Replace this placeholder with conditional rendering.
             - Show <LoadingState /> when isLoading is true

@@ -1,8 +1,7 @@
-import { useState } from 'react'
-import type { Item } from '../types'
 
-// Uncomment this import when you are ready to wire up the search logic:
-// import { searchItems } from '../services/mockApi'
+import { useState, useEffect, useRef } from 'react'
+import type { Item } from '../types'
+import { searchItems } from '../services/mockApi'
 
 export interface UseSearchReturn {
   query: string
@@ -18,7 +17,43 @@ export function useSearch(): UseSearchReturn {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // ── TODO: Implement debounced async search ──────────────────────────────
+  // Request tracking for stale-response prevention
+  const requestIdRef = useRef(0)
+
+  useEffect(() => {
+    const currentRequestId = ++requestIdRef.current
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsLoading(true)
+        setError(null)
+
+        // Empty query handling
+        const data = await searchItems(query)
+
+        // Ignore stale responses
+        if (currentRequestId !== requestIdRef.current) {
+          return
+        }
+
+        setResults(data)
+      } catch (err) {
+        if (currentRequestId !== requestIdRef.current) {
+          return
+        }
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Something went wrong'
+        )
+      } finally {
+        if (currentRequestId === requestIdRef.current) {
+          setIsLoading(false)
+        }
+      }
+    }, 300)
+    // ── TODO: Implement debounced async search ──────────────────────────────
   //
   // 1. DEBOUNCE (300 ms)
   //    Wait 300 ms after the user stops typing before running the search.
@@ -44,6 +79,16 @@ export function useSearch(): UseSearchReturn {
   //
   // You will need useEffect and useRef from React.
   // ───────────────────────────────────────────────────────────────────────
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [query])
 
-  return { query, setQuery, results, isLoading, error }
+  return {
+    query,
+    setQuery,
+    results,
+    isLoading,
+    error,
+  }
 }
